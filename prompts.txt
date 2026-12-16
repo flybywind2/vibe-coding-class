@@ -1,43 +1,88 @@
-바이브 코딩 실무 워크숍 | 코딩 에이전트와 일할 때 꺼내 쓰는 요청문
+QSike  /  바이브 코딩 실전 팁  /  복사용 요청문과 출처
 
-요청은 단계별로 따로 보냅니다. 앞 단계의 결과를 확인한 뒤 다음 단계로 진행합니다.
-실습에 사용하는 파일은 starter/export.py와 starter/test_export.py입니다.
-가상 데이터만 사용합니다. 사내 도구, 정보 분류, 실제 권한, 승인 정책은 별도로 확인하세요.
+■ Pstack으로 성급한 수정을 막는다
+/poteto-mode 검색 결과가 가끔 이전 값으로 돌아간다.
+이번에는 파일을 수정하지 마. 테스트 환경에서만 조사해.
+응답 순서와 화면에 반영한 순서를 나란히 보여 줘.
+재현하지 못하면 시도한 조건과 남은 가설을 구분해 줘.
 
-01  읽기 전용 조사
-아직 파일을 수정하지 마. export.py와 test_export.py에서 상태 필터, 페이지 분할, CSV 생성이 일어나는 위치를 찾아 줘.
-완료 2쪽을 예로 들어 각 단계에서 가진 ID를 보여 줘. 기존 검사가 무엇을 보장하고 무엇을 놓치는지 설명해 줘.
-확인한 근거와 가정을 구분하고, 요구가 불명확한 부분은 질문해 줘. 여기서 멈춰.
+■ “잘 테스트해”를 실행 가능한 지침으로
+검색 변경 시 루트에서 pnpm exec vitest run src/search 실행.
+응답 순서 테스트는 고정 대기 대신 직접 완료시키는 Promise를 쓴다.
+src/generated/는 수정하지 않는다. 스키마 변경이 필요하면 멈춘다.
+끝날 때 실행한 명령과 결과, 실행하지 못한 검사를 구분해 적는다.
 
-02  실패 재현
-선택한 상태에 해당하는 모든 행을 어느 페이지에서도 동일한 ID 순서로 내보내야 해.
-완료 1쪽과 2쪽에서 CSV는 모두 A01, A03, A04, A06 순서여야 해. 헤더는 ID,상태야.
-지금은 test_export.py에만 재현 검사를 추가해. 기존 검사는 그대로 둬.
-현재 get_page_rows 결과를 export_csv에 넘기는 흐름으로 실패를 확인해. 누락된 ID와 실행 명령을 보여 주고 멈춰.
+■ 개발 전에 AI에게 결정을 요청받는 법
+아직 코드를 작성하지 마. 검색 오류의 재현 기록을 읽어 줘.
+화면에서 사용자가 볼 결과가 달라지는 질문을 세 개 이내로 골라 줘.
+각 질문에 선택지와 부작용, 추천 이유를 한 줄씩 붙여 줘.
+내가 결정한 내용만 PRD에 쓰고, 미정인 항목은 따로 남겨 줘.
 
-03  최소 수정
-화면에는 계속 2행씩 보여 주고 CSV에서만 필터에 맞는 모든 행을 내보내.
-이미 잘린 행에 없는 정보를 임의로 채우지 마. 필요하면 필터 결과를 받는 내보내기 진입점을 따로 둬.
-수정은 export.py, test_export.py만 허용해. 기존 공개 함수의 동작과 테스트의 기대값은 유지해.
-새 진입점을 만들면 추가한 재현 검사가 이를 호출하도록 연결해. ID를 결과에 하드코딩하지 마.
-외부 패키지 설치, 네트워크 호출, 저장소 밖 쓰기, commit, push는 하지 마. 범위가 커지면 먼저 질문해.
+■ 같은 방식으로 검색 화면을 리뷰한다
+390px와 1440px에서 테스트용 A 응답을 B보다 늦게 보내 줘.
+B 직후와 A 도착 뒤의 검색어, 첫 결과, 로딩 표시를 기록해 줘.
+Tab으로 지우기 버튼에 갈 수 있는지 확인하고 두 화면을 저장해 줘.
+응답 순서를 통제하지 못했다면 그 조건은 미확인으로 남겨 줘.
 
-04  검증
-진행, 완료, 전체의 첫 페이지와 마지막 페이지에서 헤더, 각 행의 상태, ID와 순서를 비교해.
-같은 필터의 CSV는 어느 페이지에서도 동일해야 하고 화면은 페이지마다 달라야 해.
-python3 -B -m unittest -v 를 실행하고 변경 파일, 실행 결과, 실행하지 못한 항목, 남은 가정을 보고해.
-직접 실행하지 않은 검사는 미실행이라고 표시해.
+■ 리뷰어에게 패치의 반례를 주문한다
+기준 브랜치와의 diff와 호출부를 읽어. S1~S3이 깨지는 경로를 찾아 줘.
+성공 처리 외에 catch, finally, 입력 삭제 경로도 추적해 줘.
+각 지적에는 파일·줄, 발생 조건, 사용자 영향, 최소 재현을 붙여 줘.
+직접 확인한 것과 추측을 나누고, 근거 있는 결함이 없으면 없다고 써 줘.
 
-05  별도 검토
-코드를 수정하지 말고, 요청과 실제 변경 내역을 대조해. 기존 검사가 약해진 곳이나 요구 밖의 변경을 찾아 줘.
-필터 일치 항목이 한 페이지를 초과하는 반례를 하나 들어 줘. 문제가 있으면 파일과 함수, 영향, 확인 방법을 적어 줘.
+■ TRD 초안 요청
+승인된 PRD의 조건마다 현재 코드에서 책임지는 모듈과 호출 경로를 찾아 줘.
+디바운스, 요청 취소, 입력 번호 대조가 각각 실패하는 조건과 최소 수정안을 써 줘.
+성공·오류·로딩 종료, 입력 삭제, 같은 검색어 재입력을 포함해 줘.
+각 조건에 테스트 이름과 관찰할 결과를 붙여 줘. 아직 수정하지 마.
 
-06  반복 실패할 때
-수정은 멈춰. 마지막으로 잘되던 상태와 달라진 부분을 나눠 줘. 지금까지 확인한 사실과 기각한 가설을 정리해.
-다음에 한 가지만 검사한다면 무엇이며, 어떤 결과가 나오면 그 가설이 틀린지 말해 줘.
+■ TDD 요청
+A가 실패하고 B가 대기하는 순서를 고정한 테스트부터 추가해 줘.
+현재 코드에서 로딩이 사라져 실패하는지 확인하고 실패 출력을 남겨 줘.
+다른 이유로 실패하면 구현을 멈춰 줘. 그 뒤 최소 변경과 관련 테스트 결과를 보여 줘.
 
-07  현업용 빈 양식
-목표와 사용자는 [업무 상황]이야. [조건]에서 [구체적인 결과]가 필요해.
-참고할 자료는 [허용된 파일 또는 합성 예시]이고 [기존 동작]을 유지해.
-[수정 범위] 안에서만 작업하고 [중단 조건]이면 확인을 요청해.
-[정상 입력]과 [실패하기 쉬운 입력]으로 확인하고 실제 결과와 미확인 사항을 분리해 줘.
+■ CLAUDE.md에서 같은 폴더의 공통 지침 불러오기
+@AGENTS.md
+
+■ Playwright CLI 0.1.26  /  브라우저와 CLI가 준비된 환경
+URL='https://flybywind2.github.io/vibe-coding-class/viewer.html#1'
+playwright-cli -s=review open "$URL"
+playwright-cli -s=review resize 390 844
+playwright-cli -s=review snapshot
+# 아래 e21은 직전 snapshot에서 ‘다음 슬라이드’에 해당하는 값으로 교체
+playwright-cli -s=review click e21
+playwright-cli -s=review screenshot --filename=mobile.png
+playwright-cli -s=review console error
+playwright-cli -s=review requests --static
+playwright-cli -s=review close
+
+■ Herdr 창 사이에 전달할 메시지
+기준 커밋과 수정 커밋, 수정한 경로, 재현 명령, 실패한 이유, 남은 가설을 알려 줘.
+다른 창에서 쓰는 포트와 테스트 DB는 피하고, 담당 밖의 파일은 수정하지 마.
+검토자는 수정 커밋을 확인한 뒤 검증하고, 병합은 담당자가 직접 진행한다.
+
+■ 원문
+[1] SkillsBench v4 · 작업별 스킬 87개 과제
+https://arxiv.org/abs/2602.12670v4
+[2] Evaluating AGENTS.md · 저장소 지침의 비용과 성공률
+https://arxiv.org/abs/2602.11988
+[3] Claude Code와 Codex의 컨텍스트 비교 · 3개 저장소, 288회
+https://arxiv.org/abs/2607.27250
+[4] Cursor Pstack · Poteto 모드
+https://github.com/cursor/plugins/tree/main/pstack
+[5] Superpowers · 단계별 개발 절차
+https://github.com/obra/superpowers
+[6] Karpathy의 관찰에서 출발한 커뮤니티 지침
+https://github.com/forrestchang/andrej-karpathy-skills
+[7] Codex · AGENTS.md 탐색 순서
+https://developers.openai.com/codex/guides/agents-md/
+[8] Claude Code · 지침과 가져오기
+https://code.claude.com/docs/en/memory
+[9] GitHub Spec Kit · 명세 기반 개발
+https://github.com/github/spec-kit
+[10] Microsoft Playwright CLI · 명령과 세션
+https://github.com/microsoft/playwright-cli
+[11] Herdr · 터미널 세션과 작업 창
+https://herdr.dev/docs/quick-start/
+[12] Git · worktree 명령
+https://git-scm.com/docs/git-worktree
