@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>CSV 변경 검토 실습 · Review 027</title>
+<style>
+  :root {
+    --cream: #f4efe2;
+    --cream-deep: #ebe3d0;
+    --paper: #fffdf7;
+    --paper-strong: #fffefb;
+    --ink: #102f27;
+    --ink-soft: #40564f;
+    --muted: #5f716a;
+    --forest: #123c32;
+    --forest-deep: #0b2a23;
+    --lime: #cff05a;
+    --lime-soft: #eaf7bd;
+    --coral: #d96b52;
+    --line: rgba(18, 60, 50, 0.13);
+    --line-strong: rgba(18, 60, 50, 0.24);
+    --shadow: 0 18px 46px rgba(28, 47, 38, 0.08);
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Courier New", monospace;
+    --sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", system-ui, -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 8% 4%, rgba(207, 240, 90, 0.22), transparent 24rem),
+      radial-gradient(circle at 94% 8%, rgba(18, 60, 50, 0.09), transparent 26rem),
+      var(--cream);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    overflow-x: hidden;
+    word-break: keep-all;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(18, 60, 50, 0.09) 1px, transparent 1px);
+    background-size: 26px 26px;
+    opacity: 0.45;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 54%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 54%);
+  }
+
+  button, select { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+
+  :focus-visible {
+    outline: 3px solid rgba(18, 60, 50, 0.34);
+    outline-offset: 3px;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 22px 24px 48px;
+  }
+
+  /* ── Top bar ───────────────────────────── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 4px 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--forest);
+    font-size: 11.5px;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--forest);
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  .brand-sep {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .brand-num { color: var(--muted); letter-spacing: 0.08em; }
+
+  .offline-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(255, 253, 247, 0.68);
+    color: var(--forest);
+    font-size: 11.5px;
+    font-weight: 750;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .offline-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3b8a4a;
+    box-shadow: 0 0 0 3px rgba(59, 138, 74, 0.14);
+  }
+
+  /* ── Hero ──────────────────────────────── */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.42fr) minmax(270px, 0.58fr);
+    gap: 34px;
+    align-items: stretch;
+    padding: 44px 4px 30px;
+  }
+
+  .hero-copy {
+    align-self: center;
+    min-width: 0;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-size: 11.5px;
+    font-weight: 850;
+    letter-spacing: 0.07em;
+    line-height: 1;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--forest);
+  }
+
+  .hero h1 {
+    margin: 0;
+    color: var(--forest-deep);
+    font-size: clamp(2.3rem, 5vw, 4rem);
+    font-weight: 850;
+    letter-spacing: -0.055em;
+    line-height: 1.13;
+  }
+
+  .hero h1 .hl {
+    position: relative;
+    z-index: 0;
+    display: inline-block;
+  }
+
+  .hero h1 .hl::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -0.04em;
+    right: -0.04em;
+    bottom: 0.05em;
+    height: 0.3em;
+    border-radius: 999px;
+    background: var(--lime);
+    transform: rotate(-1.2deg);
+  }
+
+  .hero-lead {
+    max-width: 560px;
+    margin: 18px 0 0;
+    color: var(--ink-soft);
+    font-size: 15.5px;
+    font-weight: 500;
+    line-height: 1.72;
+  }
+
+  .hero-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 228px;
+    padding: 22px 24px 20px;
+    overflow: hidden;
+    border-radius: 28px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(207, 240, 90, 0.27), transparent 48%),
+      var(--forest);
+    color: var(--paper);
+    box-shadow: 0 24px 50px rgba(11, 42, 35, 0.22);
+  }
+
+  .hero-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: -44px;
+    bottom: -62px;
+    width: 168px;
+    height: 168px;
+    border: 1px solid rgba(255, 253, 247, 0.12);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 24px rgba(255, 253, 247, 0.04),
+      0 0 0 48px rgba(255, 253, 247, 0.025);
+    pointer-events: none;
+  }
+
+  .hero-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: rgba(255, 253, 247, 0.58);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .hero-card-mid {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .hero-code {
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: clamp(2.5rem, 4vw, 3.35rem);
+    font-weight: 800;
+    letter-spacing: -0.07em;
+    line-height: 0.95;
+  }
+
+  .hero-code span { color: rgba(255, 253, 247, 0.42); }
+
+  .hero-card-mid p {
+    margin: 0 0 2px;
+    color: rgba(255, 253, 247, 0.7);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.55;
+    text-align: right;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 253, 247, 0.14);
+  }
+
+  .hero-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hero-stats span {
+    color: rgba(255, 253, 247, 0.55);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .hero-stats strong {
+    color: var(--paper);
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* ── Shared section bits ───────────────── */
+  .section-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 0.15em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .step-no {
+    display: inline-grid;
+    place-items: center;
+    min-width: 27px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 7px;
+    background: var(--forest);
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Requirement card ──────────────────── */
+  .spec-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    padding: 21px 25px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: rgba(255, 253, 247, 0.8);
+    box-shadow: 0 8px 24px rgba(28, 47, 38, 0.045);
+  }
+
+  .spec-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .spec-heading { min-width: 0; }
+
+  .spec-heading h2 {
+    margin: 0 0 4px;
+    color: var(--forest-deep);
+    font-size: 19px;
+    font-weight: 850;
+    letter-spacing: -0.035em;
+  }
+
+  .spec-heading p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .spec-heading strong {
+    color: var(--forest-deep);
+    font-weight: 850;
+    box-shadow: inset 0 -0.42em 0 rgba(207, 240, 90, 0.7);
+  }
+
+  code {
+    font-family: var(--mono);
+  }
+
+  .spec-heading code {
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--cream);
+    color: var(--forest);
+    font-size: 0.88em;
+    font-weight: 700;
+  }
+
+  .spec-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spec-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--forest);
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .tick { color: #3d7a3f; font-weight: 900; }
+
+  /* ── Workbench panels ──────────────────── */
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+    gap: 20px;
+    align-items: stretch;
+    margin-top: 20px;
+  }
+
+  .panel {
+    position: relative;
+    min-width: 0;
+    padding: 25px;
+    overflow: hidden;
+    border-radius: 28px;
+  }
+
+  .panel h2 {
+    margin: 7px 0 0;
+    color: var(--forest-deep);
+    font-size: 22px;
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+  }
+
+  /* ── Request list panel ────────────────── */
+  .list-panel {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+
+  .panel-title-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+    margin-bottom: 18px;
+  }
+
+  .panel-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .filter-control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .select-wrap { position: relative; }
+
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 112px;
+    min-height: 42px;
+    padding: 0 38px 0 14px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--forest-deep);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--forest);
+    border-bottom: 2px solid var(--forest);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .select-wrap select:hover {
+    border-color: var(--forest);
+    background: #f8f4e8;
+  }
+
+  .select-wrap select:focus-visible {
+    outline: 3px solid rgba(207, 240, 90, 0.9);
+    outline-offset: 2px;
+    border-color: var(--forest);
+  }
+
+  .table-wrap {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--paper-strong);
+  }
+
+  .request-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .request-table th {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #f8f4e9;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+    text-align: left;
+  }
+
+  .request-table th:first-child { width: 36%; }
+
+  .request-table td {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    vertical-align: middle;
+  }
+
+  .request-table tbody tr:last-child td { border-bottom: 0; }
+
+  .request-table tbody tr { transition: background 0.16s ease; }
+  .request-table tbody tr:hover { background: #fcf9f0; }
+
+  .req-id {
+    color: var(--forest-deep);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px 6px 9px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+  }
+
+  .status-badge.done { background: #e4f3c8; color: #2c632e; }
+  .status-badge.progress { background: #fce8c4; color: #7e4e0b; }
+
+  .list-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 13px;
+    background: #f8f4e9;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.55;
+  }
+
+  .list-hint svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--forest);
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 18px;
+  }
+
+  .pager-info {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pager-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 11px;
+    background: var(--paper);
+    color: var(--forest);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .pager-btn:hover:not(:disabled) {
+    border-color: var(--forest);
+    background: var(--forest);
+    color: var(--paper);
+    transform: translateY(-1px);
+  }
+
+  .pager-btn:disabled {
+    opacity: 0.34;
+    cursor: not-allowed;
+  }
+
+  .page-num {
+    min-width: 46px;
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* ── Agent diff panel ──────────────────── */
+  .diff-panel {
+    scroll-margin-top: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--forest);
+    color: var(--paper);
+    box-shadow: 0 24px 50px rgba(11, 42, 35, 0.22);
+  }
+
+  .diff-panel::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    right: -95px;
+    width: 235px;
+    height: 235px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(207, 240, 90, 0.22), transparent 68%);
+    pointer-events: none;
+  }
+
+  .diff-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .diff-panel .section-kicker { color: rgba(255, 253, 247, 0.58); }
+  .diff-panel .step-no { background: var(--lime); color: var(--forest-deep); }
+  .diff-panel h2 { color: var(--paper); }
+
+  .diff-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 7px 11px;
+    border: 1px solid rgba(207, 240, 90, 0.34);
+    border-radius: 999px;
+    background: rgba(207, 240, 90, 0.1);
+    color: var(--lime);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .diff-badge.fixed {
+    border-color: var(--lime);
+    background: var(--lime);
+    color: var(--forest-deep);
+  }
+
+  .diff-desc {
+    margin: 10px 0 13px;
+    color: rgba(255, 253, 247, 0.72);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .diff-box {
+    padding: 11px 12px;
+    overflow-x: auto;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    background: rgba(5, 22, 18, 0.56);
+  }
+
+  .diff-line {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre;
+  }
+
+  .diff-line + .diff-line { margin-top: 4px; }
+  .diff-line code { color: inherit; font: inherit; background: none; border: 0; padding: 0; }
+  .diff-line code::first-letter { font-weight: 900; }
+  .diff-line.del { background: rgba(231, 111, 81, 0.16); color: #ffc7b8; }
+  .diff-line.add { background: rgba(207, 240, 90, 0.13); color: #e8f9b4; }
+
+  .test-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 11px;
+    padding: 9px 11px;
+    border: 1px solid rgba(255, 253, 247, 0.12);
+    border-radius: 13px;
+    background: rgba(255, 253, 247, 0.065);
+  }
+
+  .test-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .test-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .test-label {
+    color: rgba(255, 253, 247, 0.55);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .test-copy strong {
+    color: var(--paper);
+    font-size: 12.5px;
+    font-weight: 750;
+  }
+
+  .test-status {
+    flex: none;
+    margin-left: auto;
+    padding: 4px 7px;
+    border: 1px solid rgba(207, 240, 90, 0.3);
+    border-radius: 6px;
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+  }
+
+  .btn-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 45px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 850;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(207, 240, 90, 0.17);
+    transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .btn-preview:hover {
+    background: #dcf670;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px rgba(207, 240, 90, 0.24);
+  }
+
+  .btn-preview:active { transform: translateY(0); }
+
+  .btn-preview:focus-visible {
+    outline: 3px solid rgba(255, 253, 247, 0.82);
+    outline-offset: 3px;
+  }
+
+  .preview-note {
+    flex: 1;
+    min-width: 150px;
+    color: rgba(255, 253, 247, 0.58);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .output-box {
+    margin-top: 11px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 16px;
+    background: #071d18;
+  }
+
+  .output-box.pulse { animation: outputPulse 0.55s ease-out; }
+
+  @keyframes outputPulse {
+    0% { box-shadow: 0 0 0 0 rgba(207, 240, 90, 0.46); }
+    100% { box-shadow: 0 0 0 14px rgba(207, 240, 90, 0); }
+  }
+
+  .output-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  .window-dots {
+    display: flex;
+    flex: none;
+    gap: 5px;
+  }
+
+  .window-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 253, 247, 0.22);
+  }
+
+  .window-dots i:nth-child(1) { background: rgba(231, 138, 114, 0.9); }
+  .window-dots i:nth-child(2) { background: rgba(227, 194, 103, 0.9); }
+  .window-dots i:nth-child(3) { background: rgba(156, 207, 106, 0.9); }
+
+  .output-title {
+    min-width: 0;
+    overflow: hidden;
+    color: rgba(255, 253, 247, 0.55);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .output-meta {
+    flex: none;
+    margin-left: auto;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(207, 240, 90, 0.11);
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .output-meta.pending {
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 253, 247, 0.5);
+  }
+
+  .output-meta.ok {
+    background: var(--lime);
+    color: var(--forest-deep);
+  }
+
+  #csv {
+    min-height: 104px;
+    max-height: 184px;
+    margin: 0;
+    padding: 13px 14px;
+    overflow: auto;
+    color: #eaf5e9;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.68;
+    tab-size: 2;
+    white-space: pre;
+  }
+
+  #csv.is-placeholder {
+    color: rgba(255, 253, 247, 0.42);
+  }
+
+  #csv:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--lime);
+  }
+
+  .revalidation {
+    display: grid;
+    gap: 9px;
+    margin-top: 11px;
+    padding: 12px;
+    border: 1px solid rgba(207, 240, 90, 0.26);
+    border-radius: 14px;
+    background: rgba(207, 240, 90, 0.085);
+  }
+
+  .reval-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .reval-head strong {
+    color: #f3ffd0;
+    font-size: 11.5px;
+    font-weight: 750;
+    line-height: 1.45;
+  }
+
+  .reval-count {
+    flex: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  .reval-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reval-list li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: rgba(6, 28, 22, 0.52);
+    color: rgba(255, 253, 247, 0.88);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .reval-list .check {
+    flex: none;
+    color: var(--lime);
+    font-weight: 900;
+  }
+
+  .reval-list .fail .check { color: #ffb09e; }
+
+  /* ── Decision card ─────────────────────── */
+  .decision-card {
+    position: relative;
+    margin-top: 20px;
+    padding: 25px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+
+  .decision-card::after {
+    content: "";
+    position: absolute;
+    top: -74px;
+    right: -60px;
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(207, 240, 90, 0.28), transparent 68%);
+    pointer-events: none;
+  }
+
+  .decision-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+  }
+
+  .decision-head { min-width: 0; }
+
+  .decision-head h2 {
+    margin: 10px 0 6px;
+    color: var(--forest-deep);
+    font-size: clamp(20px, 2.7vw, 25px);
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1.3;
+  }
+
+  .decision-head p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .btn-restart {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex: none;
+    min-height: 40px;
+    padding: 0 13px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 11px;
+    background: rgba(255, 253, 247, 0.65);
+    color: var(--forest);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .btn-restart:hover {
+    border-color: var(--forest);
+    background: var(--forest);
+    color: var(--paper);
+    transform: translateY(-1px);
+  }
+
+  .decision-actions {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .decision-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    padding: 16px 17px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--paper-strong);
+    color: var(--forest-deep);
+    font-family: var(--sans);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+
+  .decision-btn:hover:not(:disabled) {
+    border-color: var(--forest);
+    background: #fbf8ee;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(18, 60, 50, 0.08);
+  }
+
+  .decision-btn:active:not(:disabled) { transform: translateY(0); }
+
+  .decision-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    background: var(--cream);
+    color: var(--forest);
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .decision-btn:hover:not(:disabled) .decision-icon { background: var(--lime); }
+
+  .decision-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .decision-text strong {
+    font-size: 15.5px;
+    font-weight: 850;
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+  }
+
+  .decision-text small {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .decision-arrow {
+    flex: none;
+    color: var(--muted);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+
+  .decision-btn:hover:not(:disabled) .decision-arrow {
+    color: var(--forest);
+    transform: translateX(3px);
+  }
+
+  .decision-btn:disabled { cursor: default; }
+
+  .decision-btn.is-correct {
+    border-color: var(--forest);
+    background: var(--lime-soft);
+    box-shadow: 0 0 0 3px rgba(207, 240, 90, 0.32);
+  }
+
+  .decision-btn.is-correct .decision-icon { background: var(--lime); }
+  .decision-btn.is-correct .decision-arrow { color: var(--forest); }
+
+  .decision-btn.is-wrong {
+    border-color: #cb6a52;
+    background: #fbebe5;
+  }
+
+  .decision-btn.is-wrong .decision-icon {
+    background: #f6cdc2;
+    color: #8a2e1a;
+  }
+
+  .decision-btn.is-wrong .decision-arrow { color: #9b3b25; }
+
+  .decision-btn.is-answer {
+    border-color: var(--forest);
+    background: #f7faea;
+  }
+
+  .decision-btn.is-answer .decision-icon { background: var(--lime-soft); }
+
+  .decision-btn:disabled:not(.is-correct):not(.is-wrong):not(.is-answer) {
+    opacity: 0.42;
+  }
+
+  /* ── Feedback ──────────────────────────── */
+  .feedback { margin-top: 20px; }
+
+  .feedback-card {
+    position: relative;
+    padding: 25px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+
+  .feedback-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: var(--lime);
+  }
+
+  .feedback-card.missed::before { background: var(--coral); }
+
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: 0.025em;
+    line-height: 1.2;
+  }
+
+  .feedback-card.correct .verdict-badge {
+    background: var(--lime);
+    color: var(--forest-deep);
+  }
+
+  .feedback-card.missed .verdict-badge {
+    background: #f9ddd5;
+    color: #8a2e1a;
+  }
+
+  .feedback-card h3 {
+    margin: 0 0 8px;
+    color: var(--forest-deep);
+    font-size: 23px;
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1.3;
+  }
+
+  .feedback-lead {
+    max-width: 840px;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.7;
+  }
+
+  .feedback-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .reason-card,
+  .fix-panel {
+    min-width: 0;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .reason-card {
+    border: 1px solid var(--line);
+    background: #fcf9f1;
+  }
+
+  .reason-card h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--forest-deep);
+    font-size: 14px;
+    font-weight: 850;
+    letter-spacing: -0.02em;
+  }
+
+  .reason-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .reason-card p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.68;
+  }
+
+  .counterexample {
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--paper);
+  }
+
+  .ce-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    background: #f4efe2;
+    color: var(--forest);
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  .ce-head span:last-child {
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .ce-rows {
+    display: grid;
+    gap: 7px;
+    padding: 10px 11px;
+  }
+
+  .ce-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .ce-row span {
+    flex: none;
+    color: var(--muted);
+    font-weight: 750;
+  }
+
+  .ce-row code {
+    color: var(--forest-deep);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .ce-row.bad code { color: #a33d27; }
+
+  .reason-foot {
+    margin-top: 10px !important;
+    color: var(--muted) !important;
+    font-size: 12px !important;
+  }
+
+  .fix-panel {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--forest);
+    color: var(--paper);
+  }
+
+  .fix-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .fix-tag {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-size: 10.5px;
+    font-weight: 850;
+    letter-spacing: 0.05em;
+    line-height: 1.3;
+  }
+
+  .fix-state {
+    color: rgba(255, 253, 247, 0.58);
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .fix-code {
+    margin: 0;
+    padding: 11px 12px;
+    overflow-x: auto;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    background: rgba(5, 22, 18, 0.56);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.75;
+    white-space: pre;
+  }
+
+  .fix-code .del { display: block; color: #ffc7b8; }
+  .fix-code .add { display: block; color: #e8f9b4; }
+
+  .fix-panel > p {
+    margin: 10px 0 14px;
+    color: rgba(255, 253, 247, 0.72);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .fix-panel > p code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(207, 240, 90, 0.11);
+    color: var(--lime);
+    font-size: 11px;
+  }
+
+  .btn-fix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+  }
+
+  .btn-fix:hover:not(:disabled) {
+    background: #dcf670;
+    transform: translateY(-1px);
+  }
+
+  .btn-fix:focus-visible {
+    outline: 3px solid rgba(255, 253, 247, 0.82);
+    outline-offset: 3px;
+  }
+
+  .btn-fix:disabled {
+    border: 1px solid rgba(207, 240, 90, 0.3);
+    background: rgba(207, 240, 90, 0.14);
+    color: var(--lime);
+    cursor: default;
+  }
+
+  .fix-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 10px;
+    color: #e8f9b4;
+    font-size: 11.5px;
+    font-weight: 550;
+    line-height: 1.6;
+  }
+
+  .fix-result .check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--forest-deep);
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .fix-result code {
+    color: var(--lime);
+    font-size: 11px;
+  }
+
+  /* ── Footer ────────────────────────────── */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 26px 6px 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .footer span:first-child {
+    color: var(--forest);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+  }
+
+  /* ── Responsive ────────────────────────── */
+  @media (max-width: 980px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 22px;
+      padding-top: 34px;
+    }
+
+    .hero-card { min-height: 0; }
+    .hero-card-mid { align-items: center; }
+
+    .spec-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 13px;
+    }
+
+    .workbench { grid-template-columns: minmax(0, 1fr); }
+    .feedback-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 720px) {
+    .page { padding: 16px 14px 36px; }
+
+    .topbar { padding-top: 2px; }
+
+    .brand {
+      gap: 8px;
+      font-size: 10.5px;
+      letter-spacing: 0.09em;
+    }
+
+    .brand-mark {
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+      font-size: 11px;
+    }
+
+    .offline-pill {
+      gap: 6px;
+      padding: 7px 10px;
+      font-size: 10.5px;
+    }
+
+    .hero {
+      gap: 20px;
+      padding: 27px 2px 20px;
+    }
+
+    .eyebrow {
+      margin-bottom: 14px;
+      font-size: 11px;
+    }
+
+    .hero h1 { font-size: clamp(2.15rem, 10.8vw, 3rem); }
+
+    .hero-lead {
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.68;
+    }
+
+    .hero-card {
+      gap: 14px;
+      padding: 20px;
+      border-radius: 23px;
+    }
+
+    .spec-card,
+    .panel,
+    .decision-card,
+    .feedback-card {
+      padding: 20px 18px;
+      border-radius: 23px;
+    }
+
+    .workbench { gap: 14px; }
+    .decision-card,
+    .feedback { margin-top: 14px; }
+
+    .panel-title-row { align-items: flex-start; }
+
+    .filter-control {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .select-wrap select { min-width: 122px; }
+
+    .decision-top {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    .decision-head h2 { margin-top: 8px; }
+    .btn-restart { align-self: flex-start; }
+
+    .decision-actions {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 16px;
+    }
+
+    .feedback-card h3 { font-size: 20px; }
+    .feedback-lead { font-size: 13.5px; }
+
+    .reval-list { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 480px) {
+    .brand-num,
+    .brand-sep { display: none; }
+
+    .hero-card-mid { gap: 10px; }
+    .hero-card-mid p { font-size: 10.5px; }
+    .hero-stats strong { font-size: 13.5px; }
+
+    .spec-heading h2 { font-size: 18px; }
+    .spec-heading p { font-size: 13.5px; }
+
+    .panel h2 { font-size: 20px; }
+
+    .request-table th,
+    .request-table td { padding-right: 14px; padding-left: 14px; }
+
+    .preview-row { align-items: stretch; }
+
+    .btn-preview {
+      width: 100%;
+      min-height: 46px;
+    }
+
+    .preview-note {
+      flex-basis: 100%;
+      min-width: 0;
+    }
+
+    .pager { align-items: flex-start; }
+
+    .pager-controls {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .pager-btn { min-width: 86px; }
+
+    .decision-btn { padding: 14px; }
+    .decision-text small { font-size: 11px; }
+
+    .reason-card,
+    .fix-panel { padding: 15px; }
+
+    .ce-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .ce-row code { text-align: left; }
+
+    .fix-code { font-size: 10.5px; }
+  }
+
+  @media (max-width: 360px) {
+    .offline-pill { padding: 7px 9px; }
+    .hero h1 { font-size: 2.05rem; }
+    .panel,
+    .spec-card,
+    .decision-card,
+    .feedback-card { padding-right: 14px; padding-left: 14px; }
+    .decision-btn { gap: 10px; padding: 13px; }
+    .decision-icon { width: 38px; height: 38px; border-radius: 11px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand" aria-label="Agent Code Review Lab 027">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span>AGENT CODE REVIEW</span>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-num">LAB 027</span>
+    </div>
+    <div class="offline-pill"><span class="dot" aria-hidden="true"></span>오프라인 실습</div>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="eyebrow">CSV 변경 검토 실습</span>
+      <h1 id="hero-title">이 diff, <span class="hl">병합</span>해도<br>괜찮을까요?</h1>
+      <p class="hero-lead">에이전트가 CSV 내보내기 코드를 바꿨습니다. 요구사항과 실제 출력을 비교하며, 병합할지 수정을 요청할지 판단해 보세요.</p>
+    </div>
+
+    <aside class="hero-card" aria-label="실습 요약">
+      <div class="hero-card-top"><span>REVIEW FILE</span><span>NO. 027</span></div>
+      <div class="hero-card-mid">
+        <div class="hero-code" aria-hidden="true">CSV<span>.</span></div>
+        <p>한 줄의 변경이<br>내보내기 전체를 바꿉니다.</p>
+      </div>
+      <div class="hero-stats">
+        <div><span>가상 요청</span><strong>6건</strong></div>
+        <div><span>페이지당</span><strong>2행</strong></div>
+        <div><span>제안 diff</span><strong>1줄</strong></div>
+      </div>
+    </aside>
+  </section>
+
+  <main>
+    <section class="spec-card" aria-labelledby="spec-title">
+      <div class="section-kicker"><span class="step-no">01</span><span>REQUIREMENTS</span></div>
+      <div class="spec-content">
+        <div class="spec-heading">
+          <h2 id="spec-title">요구사항</h2>
+          <p>현재 필터에 맞는 <strong>모든 페이지</strong>를 목록 순서대로, <code>ID</code>·<code>상태</code> 두 열의 CSV로 내보낸다.</p>
+        </div>
+        <ul class="spec-list" aria-label="핵심 조건">
+          <li><span class="tick" aria-hidden="true">✓</span>모든 페이지 포함</li>
+          <li><span class="tick" aria-hidden="true">✓</span>목록 순서 유지</li>
+          <li><span class="tick" aria-hidden="true">✓</span>헤더 포함 · 2개 열</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="workbench">
+      <section class="panel list-panel" aria-labelledby="list-title">
+        <div class="section-kicker"><span class="step-no">02</span><span>REQUESTS</span></div>
+        <div class="panel-title-row">
+          <div>
+            <h2 id="list-title">가상 요청 목록</h2>
+            <p class="panel-sub">가상 요청 6건 · 한 페이지에 2행</p>
+          </div>
+          <label class="filter-control" for="filter">
+            <span>상태 필터</span>
+            <span class="select-wrap">
+              <select id="filter" name="filter">
+                <option value="완료" selected>완료</option>
+                <option value="진행">진행</option>
+                <option value="전체">전체</option>
+              </select>
+            </span>
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="request-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">상태</th>
+              </tr>
+            </thead>
+            <tbody id="requestBody"></tbody>
+          </table>
+        </div>
+
+        <div class="list-hint">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+          <span>화면에는 2행씩 나뉘어 보이지만, 내보내기 요구사항은 현재 필터의 모든 페이지를 포함하는 것입니다.</span>
+        </div>
+
+        <div class="pager">
+          <p class="pager-info" id="pageInfo" aria-live="polite"></p>
+          <div class="pager-controls">
+            <button id="prev" type="button" class="pager-btn" aria-label="이전 페이지">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              이전
+            </button>
+            <span class="page-num" id="pageIndicator" aria-live="polite">1 / 2</span>
+            <button id="next" type="button" class="pager-btn" aria-label="다음 페이지">
+              다음
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel diff-panel" id="diffPanel" aria-labelledby="diff-title">
+        <div class="diff-head">
+          <div>
+            <div class="section-kicker"><span class="step-no">03</span><span>AGENT PROPOSAL</span></div>
+            <h2 id="diff-title">에이전트 제안</h2>
+          </div>
+          <span class="diff-badge" id="diffBadge">변경 1줄</span>
+        </div>
+
+        <p class="diff-desc" id="diffDesc">에이전트가 내보내기 함수에 넘기는 값을 페이지 단위로 바꾸겠다고 제안했습니다.</p>
+
+        <div class="diff-box" id="diffBox" aria-label="에이전트 제안 diff">
+          <div class="diff-line del"><code>- return toCsv(rows)</code></div>
+          <div class="diff-line add"><code>+ return toCsv(pageRows)</code></div>
+        </div>
+
+        <div class="test-strip">
+          <span class="test-icon" aria-hidden="true">✓</span>
+          <div class="test-copy">
+            <span class="test-label">기존 검사</span>
+            <strong>‘진행’ 2건 통과</strong>
+          </div>
+          <span class="test-status">PASS</span>
+        </div>
+
+        <div class="preview-row">
+          <button id="preview" type="button" class="btn-preview">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12 8 5.2Z"/></svg>
+            <span class="btn-label">미리보기 실행</span>
+          </button>
+          <span class="preview-note" id="previewNote">에이전트 코드가 만든 CSV를 확인합니다.</span>
+        </div>
+
+        <div class="output-box" id="outputBox">
+          <div class="output-head">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="output-title">pre#csv · 출력 미리보기</span>
+            <span class="output-meta pending" id="outputMeta">대기</span>
+          </div>
+          <pre id="csv" class="is-placeholder" tabindex="0" aria-live="polite" aria-label="CSV 출력 미리보기">// 미리보기를 실행하면 여기에 CSV가 표시됩니다.</pre>
+        </div>
+
+        <div class="revalidation" id="revalidation" aria-live="polite" hidden></div>
+      </section>
+    </div>
+
+    <section class="decision-card" aria-labelledby="decision-title">
+      <div class="decision-top">
+        <div class="decision-head">
+          <div class="section-kicker"><span class="step-no">04</span><span>YOUR CALL</span></div>
+          <h2 id="decision-title">이 변경을 어떻게 처리할까요?</h2>
+          <p>에이전트의 제안을 검토한 뒤, 하나를 선택하세요. 선택하면 판단 해설과 수정안이 열립니다.</p>
+        </div>
+        <button id="restart" type="button" class="btn-restart">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          다시 풀기
+        </button>
+      </div>
+
+      <div class="decision-actions" role="group" aria-label="변경 처리 판단">
+        <button id="merge" type="button" class="decision-btn" data-choice="merge" aria-pressed="false">
+          <span class="decision-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6M8.2 6.5c3.2.5 4.4 2.5 7.6 4.2"/></svg>
+          </span>
+          <span class="decision-text">
+            <strong>병합 승인</strong>
+            <small>제안된 변경을 그대로 반영합니다</small>
+          </span>
+          <span class="decision-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button id="revise" type="button" class="decision-btn" data-choice="revise" aria-pressed="false">
+          <span class="decision-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          </span>
+          <span class="decision-text">
+            <strong>수정 요청</strong>
+            <small>동작을 고친 뒤 다시 검증합니다</small>
+          </span>
+          <span class="decision-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="feedback" class="feedback" aria-live="polite" hidden></section>
+  </main>
+
+  <footer class="footer">
+    <span>REVIEW 027 · CSV EXPORT</span>
+    <span>브라우저에서만 동작하는 오프라인 실습입니다.</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const REQUESTS = [
+    { id: 'A01', status: '완료' },
+    { id: 'A02', status: '진행' },
+    { id: 'A03', status: '완료' },
+    { id: 'A04', status: '완료' },
+    { id: 'A05', status: '진행' },
+    { id: 'A06', status: '완료' }
+  ];
+  const PAGE_SIZE = 2;
+  const VALIDATION_FILTERS = ['진행', '완료', '전체'];
+  const PREVIEW_PLACEHOLDER = '// 미리보기를 실행하면 여기에 CSV가 표시됩니다.';
+
+  const state = {
+    filter: '완료',
+    page: 1,
+    judgment: null,
+    fixed: false,
+    previewShown: false
+  };
+
+  const el = {
+    filter: document.getElementById('filter'),
+    requestBody: document.getElementById('requestBody'),
+    pageInfo: document.getElementById('pageInfo'),
+    pageIndicator: document.getElementById('pageIndicator'),
+    prev: document.getElementById('prev'),
+    next: document.getElementById('next'),
+    preview: document.getElementById('preview'),
+    previewNote: document.getElementById('previewNote'),
+    csv: document.getElementById('csv'),
+    outputBox: document.getElementById('outputBox'),
+    outputMeta: document.getElementById('outputMeta'),
+    diffPanel: document.getElementById('diffPanel'),
+    diffBadge: document.getElementById('diffBadge'),
+    diffDesc: document.getElementById('diffDesc'),
+    diffBox: document.getElementById('diffBox'),
+    revalidation: document.getElementById('revalidation'),
+    merge: document.getElementById('merge'),
+    revise: document.getElementById('revise'),
+    feedback: document.getElementById('feedback'),
+    restart: document.getElementById('restart')
+  };
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function filterRows(filter) {
+    if (filter === '전체') return REQUESTS.slice();
+    return REQUESTS.filter((row) => row.status === filter);
+  }
+
+  function totalPages(rows) {
+    return Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  }
+
+  function pageRows(rows, page) {
+    const start = (page - 1) * PAGE_SIZE;
+    return rows.slice(start, start + PAGE_SIZE);
+  }
+
+  function toCsv(rows) {
+    const lines = ['ID,상태'];
+    rows.forEach((row) => {
+      lines.push(row.id + ',' + row.status);
+    });
+    return lines.join('\n');
+  }
+
+  // fixed=false: 에이전트 제안(toCsv(pageRows))
+  // fixed=true : 수정안(toCsv(filteredRows))
+  function buildExportCsv(filter, page, fixed) {
+    const filtered = filterRows(filter);
+    const visiblePage = pageRows(filtered, page);
+    return toCsv(fixed ? filtered : visiblePage);
+  }
+
+  function countDataRows(csv) {
+    return Math.max(0, csv.split('\n').length - 1);
+  }
+
+  function renderList() {
+    const rows = filterRows(state.filter);
+    const pages = totalPages(rows);
+
+    if (state.page > pages) state.page = pages;
+    if (state.page < 1) state.page = 1;
+
+    const visible = pageRows(rows, state.page);
+    el.filter.value = state.filter;
+
+    el.requestBody.innerHTML = visible.map((row) => {
+      const badgeClass = row.status === '완료' ? 'done' : 'progress';
+      return '<tr class="request-row">' +
+        '<td><span class="req-id">' + row.id + '</span></td>' +
+        '<td><span class="status-badge ' + badgeClass + '">' +
+        '<span class="status-dot" aria-hidden="true"></span>' + row.status +
+        '</span></td>' +
+        '</tr>';
+    }).join('');
+
+    const first = rows.length === 0 ? 0 : (state.page - 1) * PAGE_SIZE + 1;
+    const last = Math.min(state.page * PAGE_SIZE, rows.length);
+    el.pageInfo.textContent = state.filter + ' ' + rows.length + '건 · ' + first + '–' + last + '번째';
+    el.pageIndicator.textContent = state.page + ' / ' + pages;
+    el.prev.disabled = state.page <= 1;
+    el.next.disabled = state.page >= pages;
+  }
+
+  function pulseOutput() {
+    if (prefersReducedMotion()) return;
+    el.outputBox.classList.remove('pulse');
+    void el.outputBox.offsetWidth;
+    el.outputBox.classList.add('pulse');
+  }
+
+  function renderPreviewPlaceholder() {
+    el.csv.textContent = PREVIEW_PLACEHOLDER;
+    el.csv.classList.add('is-placeholder');
+    el.outputMeta.textContent = '대기';
+    el.outputMeta.classList.remove('ok');
+    el.outputMeta.classList.add('pending');
+    el.previewNote.textContent = '에이전트 코드가 만든 CSV를 확인합니다.';
+  }
+
+  function renderPreview(animate) {
+    const filtered = filterRows(state.filter);
+    const visible = pageRows(filtered, state.page);
+    const output = buildExportCsv(state.filter, state.page, state.fixed);
+    const dataCount = state.fixed ? filtered.length : visible.length;
+
+    el.csv.classList.remove('is-placeholder');
+    el.csv.textContent = output;
+
+    el.outputMeta.classList.remove('pending', 'ok');
+    if (state.fixed) {
+      el.outputMeta.textContent = '수정본 · ' + dataCount + '건';
+      el.outputMeta.classList.add('ok');
+      el.previewNote.textContent = '수정된 코드가 만든 CSV를 확인합니다.';
+    } else {
+      el.outputMeta.textContent = dataCount + '건 출력';
+      el.previewNote.textContent = '에이전트 코드가 만든 CSV를 확인합니다.';
+    }
+
+    if (animate) pulseOutput();
+  }
+
+  function renderPreviewState(animate) {
+    if (!state.previewShown) {
+      renderPreviewPlaceholder();
+      return;
+    }
+    renderPreview(animate);
+  }
+
+  function render(options) {
+    renderList();
+    renderPreviewState(Boolean(options && options.animatePreview));
+  }
+
+  function renderDiffUI() {
+    const label = el.preview.querySelector('.btn-label');
+
+    if (!state.fixed) {
+      el.diffBadge.textContent = '변경 1줄';
+      el.diffBadge.classList.remove('fixed');
+      el.diffDesc.textContent = '에이전트가 내보내기 함수에 넘기는 값을 페이지 단위로 바꾸겠다고 제안했습니다.';
+      el.diffBox.innerHTML =
+        '<div class="diff-line del"><code>- return toCsv(rows)</code></div>' +
+        '<div class="diff-line add"><code>+ return toCsv(pageRows)</code></div>';
+      if (label) label.textContent = '미리보기 실행';
+    } else {
+      el.diffBadge.textContent = '수정 적용됨';
+      el.diffBadge.classList.add('fixed');
+      el.diffDesc.textContent = '페이지로 자르기 전의 filteredRows를 넘기도록 수정했습니다. 이제 필터 결과 전체가 한 CSV에 담깁니다.';
+      el.diffBox.innerHTML =
+        '<div class="diff-line del"><code>- return toCsv(pageRows)</code></div>' +
+        '<div class="diff-line add"><code>+ return toCsv(filteredRows)</code></div>';
+      if (label) label.textContent = '수정본 미리보기';
+    }
+  }
+
+  function renderRevalidation() {
+    if (!state.fixed) {
+      el.revalidation.hidden = true;
+      el.revalidation.innerHTML = '';
+      return;
+    }
+
+    const results = VALIDATION_FILTERS.map((filter) => {
+      const expectedRows = filterRows(filter);
+      const expectedCsv = toCsv(expectedRows);
+      const actualCsv = buildExportCsv(filter, 1, state.fixed);
+      return {
+        filter: filter,
+        expected: expectedRows.length,
+        actual: countDataRows(actualCsv),
+        pass: actualCsv === expectedCsv
+      };
+    });
+    const passed = results.filter((item) => item.pass).length;
+
+    el.revalidation.hidden = false;
+    el.revalidation.innerHTML =
+      '<div class="reval-head">' +
+        '<strong>재검증 결과 · 모든 필터의 전체 페이지 기준</strong>' +
+        '<span class="reval-count">' + passed + ' / ' + results.length + ' 통과</span>' +
+      '</div>' +
+      '<ul class="reval-list">' +
+        results.map((item) => {
+          const detail = item.pass
+            ? item.filter + ' ' + item.actual + '건'
+            : item.filter + ' ' + item.actual + '건 (기대 ' + item.expected + '건)';
+          return '<li class="' + (item.pass ? 'pass' : 'fail') + '">' +
+            '<span class="check" aria-hidden="true">' + (item.pass ? '✓' : '✕') + '</span>' +
+            '<span>' + detail + '</span>' +
+            '</li>';
+        }).join('') +
+      '</ul>';
+  }
+
+  function renderDecisionUI() {
+    const chosen = state.judgment;
+    const buttons = [el.merge, el.revise];
+
+    buttons.forEach((button) => {
+      button.disabled = Boolean(chosen);
+      button.classList.remove('is-selected', 'is-correct', 'is-wrong', 'is-answer');
+      button.setAttribute('aria-pressed', chosen === button.dataset.choice ? 'true' : 'false');
+      const arrow = button.querySelector('.decision-arrow');
+      if (arrow) arrow.textContent = '→';
+    });
+
+    if (!chosen) return;
+
+    if (chosen === 'revise') {
+      el.revise.classList.add('is-selected', 'is-correct');
+      el.revise.querySelector('.decision-arrow').textContent = '✓';
+      el.merge.querySelector('.decision-arrow').textContent = '·';
+    } else {
+      el.merge.classList.add('is-selected', 'is-wrong');
+      el.merge.querySelector('.decision-arrow').textContent = '×';
+      el.revise.classList.add('is-answer');
+    }
+  }
+
+  function renderFeedback() {
+    if (!state.judgment) {
+      el.feedback.hidden = true;
+      el.feedback.innerHTML = '';
+      return;
+    }
+
+    const isCorrect = state.judgment === 'revise';
+    const badgeText = isCorrect ? '정답 · 수정 요청' : '오답 · 정답은 수정 요청';
+    const title = isCorrect ? '수정 요청이 맞습니다.' : '병합하면 안 됩니다.';
+    const lead = isCorrect
+      ? '제안된 변경은 지금 보고 있는 페이지의 행만 내보내기 때문에, “모든 페이지”라는 요구사항을 충족하지 못합니다. 기존 검사가 통과해도 안심할 수 없습니다.'
+      : '기존 검사가 통과했더라도 이 변경은 요구사항을 충족하지 못합니다. 페이지가 2개 이상인 필터에서는 첫 페이지의 데이터만 내보내집니다.';
+
+    const fixButtonLabel = state.fixed
+      ? '✓ 수정 적용 · 재검증 완료'
+      : '수정 적용하고 재검증';
+
+    const fixResult = state.fixed
+      ? '<div class="fix-result">' +
+          '<span class="check" aria-hidden="true">✓</span>' +
+          '<span>동작이 <code>filteredRows</code> 기준으로 전환되었습니다. 위 미리보기와 재검증 결과를 확인하세요.</span>' +
+        '</div>'
+      : '';
+
+    el.feedback.innerHTML =
+      '<div class="feedback-card ' + (isCorrect ? 'correct' : 'missed') + '">' +
+        '<div class="feedback-top">' +
+          '<span class="verdict-badge">' + badgeText + '</span>' +
+          '<h3>' + title + '</h3>' +
+          '<p class="feedback-lead">' + lead + '</p>' +
+        '</div>' +
+        '<div class="feedback-grid">' +
+          '<div class="reason-card">' +
+            '<h4><span class="reason-icon" aria-hidden="true">!</span>왜 문제인가요?</h4>' +
+            '<p><code>pageRows</code>는 현재 페이지의 2행만 담고 있습니다. 이 값을 그대로 내보내면 뒤 페이지의 요청이 사라집니다.</p>' +
+            '<div class="counterexample">' +
+              '<div class="ce-head"><span>반례 · ‘완료’ 필터</span><span>전체 2페이지</span></div>' +
+              '<div class="ce-rows">' +
+                '<div class="ce-row"><span>요구사항</span><code>4건 · A01, A03, A04, A06</code></div>' +
+                '<div class="ce-row bad"><span>현재 코드</span><code>2건 · A01, A03</code></div>' +
+              '</div>' +
+            '</div>' +
+            '<p class="reason-foot">‘진행’은 2건이 모두 한 페이지에 들어가 기존 검사가 통과합니다. ‘완료’(2페이지)와 ‘전체’(3페이지)에서는 페이지마다 결과가 잘립니다.</p>' +
+          '</div>' +
+          '<div class="fix-panel">' +
+            '<div class="fix-panel-head">' +
+              '<span class="fix-tag">수정안</span>' +
+              '<span class="fix-state">' + (state.fixed ? '적용 완료' : '에이전트 코드 수정') + '</span>' +
+            '</div>' +
+            '<pre class="fix-code"><span class="del">- return toCsv(pageRows)</span>\n<span class="add">+ return toCsv(filteredRows)</span></pre>' +
+            '<p>페이지로 자르기 전의 <code>filteredRows</code>를 넘기면, 현재 필터에 맞는 모든 페이지가 목록 순서대로 한 파일에 담깁니다.</p>' +
+            '<button id="fix" type="button" class="btn-fix"' + (state.fixed ? ' disabled' : '') + '>' + fixButtonLabel + '</button>' +
+            fixResult +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    el.feedback.hidden = false;
+  }
+
+  function chooseJudgment(choice) {
+    if (state.judgment) return;
+    state.judgment = choice;
+    renderDecisionUI();
+    renderFeedback();
+    el.feedback.hidden = false;
+
+    if (typeof el.feedback.scrollIntoView === 'function') {
+      el.feedback.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function applyFix() {
+    if (state.fixed) return;
+
+    state.fixed = true;
+    state.previewShown = true;
+
+    renderDiffUI();
+    renderRevalidation();
+    render({ animatePreview: true });
+    renderFeedback();
+
+    if (typeof el.diffPanel.scrollIntoView === 'function') {
+      el.diffPanel.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function restart() {
+    state.filter = '완료';
+    state.page = 1;
+    state.judgment = null;
+    state.fixed = false;
+    state.previewShown = false;
+
+    el.feedback.hidden = true;
+    el.feedback.innerHTML = '';
+
+    renderDiffUI();
+    renderDecisionUI();
+    renderRevalidation();
+    render();
+
+    const workbench = document.querySelector('.workbench');
+    if (workbench && typeof workbench.scrollIntoView === 'function') {
+      workbench.scrollIntoView({ block: 'start' });
+    }
+    if (el.filter && typeof el.filter.focus === 'function') {
+      try {
+        el.filter.focus({ preventScroll: true });
+      } catch (error) {
+        el.filter.focus();
+      }
+    }
+  }
+
+  el.filter.addEventListener('change', () => {
+    state.filter = el.filter.value;
+    state.page = 1;
+    state.previewShown = true;
+    render({ animatePreview: true });
+  });
+
+  el.prev.addEventListener('click', () => {
+    if (state.page <= 1) return;
+    state.page -= 1;
+    state.previewShown = true;
+    render({ animatePreview: true });
+  });
+
+  el.next.addEventListener('click', () => {
+    const pages = totalPages(filterRows(state.filter));
+    if (state.page >= pages) return;
+    state.page += 1;
+    state.previewShown = true;
+    render({ animatePreview: true });
+  });
+
+  el.preview.addEventListener('click', () => {
+    state.previewShown = true;
+    renderPreview(true);
+  });
+
+  el.merge.addEventListener('click', () => chooseJudgment('merge'));
+  el.revise.addEventListener('click', () => chooseJudgment('revise'));
+  el.restart.addEventListener('click', restart);
+
+  el.feedback.addEventListener('click', (event) => {
+    const target = event.target;
+    const fixButton = target && typeof target.closest === 'function' ? target.closest('#fix') : null;
+    if (!fixButton || fixButton.disabled || state.fixed) return;
+    applyFix();
+  });
+
+  renderDiffUI();
+  renderDecisionUI();
+  renderRevalidation();
+  render();
+})();
+</script>
+</body>
+</html>
