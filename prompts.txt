@@ -1,67 +1,91 @@
-QSike  /  바이브 코딩 실전 팁  /  복사용 요청문과 출처
+바이브 코딩 실전 팁   /   내일 쓸 수 있는 요청문
+사례는 가상의 쇼핑몰입니다. 명령과 경로는 프로젝트 환경에 맞게 바꾸세요.
 
-■ Pstack으로 성급한 수정을 막는다
-/poteto-mode 검색 결과가 가끔 이전 값으로 돌아간다.
-이번에는 파일을 수정하지 마. 테스트 환경에서만 조사해.
-응답 순서와 화면에 반영한 순서를 나란히 보여 줘.
-재현하지 못하면 시도한 조건과 남은 가설을 구분해 줘.
+01   요청에서 결정이 빠진 곳 찾기
+“장바구니에 품절 상품 삭제 버튼을 추가해 줘”라는 요청이 들어왔어.
+아직 파일을 바꾸지 마. 같은 셔츠의 M은 판매 종료, L은 구매 가능, XL은 일시 품절이야. 네 번째 줄에는 판매 종료된 모자도 있어.
+두 가지 이상으로 해석할 수 있는 지점을 실제로 남는 옵션 목록으로 보여 줘.
+제품 담당자에게 물어볼 질문과 코드에서 직접 확인할 사실을 따로 적어 줘.
 
-■ “잘 테스트해”를 실행 가능한 지침으로
-검색 변경 시 루트에서 pnpm exec vitest run src/search 실행.
-응답 순서 테스트는 고정 대기 대신 직접 완료시키는 Promise를 쓴다.
-src/generated/는 수정하지 않는다. 스키마 변경이 필요하면 멈춘다.
-끝날 때 실행한 명령과 결과, 실행하지 못한 검사를 구분해 적는다.
+02   PRD 초안 받기
+승인된 결정은 ‘판매 종료 옵션만 지운다’야. 사용자가 누르기 전 대상과 개수를 알 수 있어야 해.
+한 화면에 들어갈 분량으로 사용자 목적, 비목표, 상태별 동작, 완료 조건을 정리해 줘.
+삭제 대상이 없을 때, 삭제에 실패할 때, 누르기 직전에 상태가 바뀔 때는 내가 아직 결정하지 않았어.
+각 경우에 추천안과 부작용을 붙여 질문해 줘. 미결 사항을 구현 조건으로 확정하지 마.
 
-■ 개발 전에 AI에게 결정을 요청받는 법
-아직 코드를 작성하지 마. 검색 오류의 재현 기록을 읽어 줘.
-화면에서 사용자가 볼 결과가 달라지는 질문을 세 개 이내로 골라 줘.
-각 질문에 선택지와 부작용, 추천 이유를 한 줄씩 붙여 줘.
-내가 결정한 내용만 PRD에 쓰고, 미정인 항목은 따로 남겨 줘.
+03   TRD와 명세 검토
+승인된 PRD를 기준으로 화면 → 상태 관리 → API → 저장소 경로를 실제 코드에서 찾아 줘.
+상품 ID와 장바구니 행 ID가 각각 쓰이는 지점을 파일과 함수 이름으로 보여 줘.
+기존 삭제 기능을 재사용할 수 있는 조건과 서버 변경이 필요한 경우를 나눠 줘.
+각 요구사항 옆에 구현 지점, 실패할 수 있는 입력, 검증 방법을 붙여 줘.
+서버가 처리 시점에 판매 상태를 재확인하는지 코드로 확인해 줘.
 
-■ 같은 방식으로 검색 화면을 리뷰한다
-390px와 1440px에서 테스트용 A 응답을 B보다 늦게 보내 줘.
-B 직후와 A 도착 뒤의 검색어, 첫 결과, 로딩 표시를 기록해 줘.
-Tab으로 지우기 버튼에 갈 수 있는지 확인하고 두 화면을 저장해 줘.
-응답 순서를 통제하지 못했다면 그 조건은 미확인으로 남겨 줘.
-
-■ 리뷰어에게 패치의 반례를 주문한다
-기준 브랜치와의 diff와 호출부를 읽어. S1~S3이 깨지는 경로를 찾아 줘.
-성공 처리 외에 catch, finally, 입력 삭제 경로도 추적해 줘.
-각 지적에는 파일·줄, 발생 조건, 사용자 영향, 최소 재현을 붙여 줘.
-직접 확인한 것과 추측을 나누고, 근거 있는 결함이 없으면 없다고 써 줘.
-
-■ TRD 초안 요청
-승인된 PRD의 조건마다 현재 코드에서 책임지는 모듈과 호출 경로를 찾아 줘.
-디바운스, 요청 취소, 입력 번호 대조가 각각 실패하는 조건과 최소 수정안을 써 줘.
-성공·오류·로딩 종료, 입력 삭제, 같은 검색어 재입력을 포함해 줘.
-각 조건에 테스트 이름과 관찰할 결과를 붙여 줘. 아직 수정하지 마.
-
-■ TDD 요청
-A가 실패하고 B가 대기하는 순서를 고정한 테스트부터 추가해 줘.
-현재 코드에서 로딩이 사라져 실패하는지 확인하고 실패 출력을 남겨 줘.
-다른 이유로 실패하면 구현을 멈춰 줘. 그 뒤 최소 변경과 관련 테스트 결과를 보여 줘.
-
-■ CLAUDE.md에서 같은 폴더의 공통 지침 불러오기
+04   붙박이 지침 다이어트
+AGENTS.md에서 매번 필요한 테스트 명령과 변경 금지 경로만 남기는 안을 제시해 줘.
+릴리스 때만 필요한 절차는 스킬로, 이번 변경에만 필요한 정책은 이슈로 분류해 줘.
+이미 CI에서 강제하는 내용과 모순되는 명령을 표시해 줘. 지금은 수정하지 마.
+CLAUDE.md에서 같은 폴더의 공통 지침을 명시적으로 불러오는 예시 한 줄
 @AGENTS.md
 
-■ Playwright CLI 0.1.26  /  브라우저와 CLI가 준비된 환경
-URL='https://flybywind2.github.io/vibe-coding-class/viewer.html#1'
-playwright-cli -s=review open "$URL"
-playwright-cli -s=review resize 390 844
-playwright-cli -s=review snapshot
-# 아래 e21은 직전 snapshot에서 ‘다음 슬라이드’에 해당하는 값으로 교체
-playwright-cli -s=review click e21
-playwright-cli -s=review screenshot --filename=mobile.png
-playwright-cli -s=review console error
-playwright-cli -s=review requests --static
-playwright-cli -s=review close
+05   에이전트가 놓친 절차만 보강하기
+Pstack 설치 환경의 조사 예시
+/poteto-mode 삭제 후 새로고침하면 지운 항목이 다시 보여. 테스트 데이터로 재현하고, 화면에서 사라진 시점과 서버 응답을 비교해 줘. 조사만 해 줘.
+Superpowers 사용 예시
+brainstorming 단계에서 한 번에 하나씩 제품 결정을 확인해 줘. 승인 후 writing-plans에서 첫 실패를 확인할 테스트와 최소 수정 범위를 제시해 줘.
+Karpathy 지침 응용
+내 요청에서 가정한 점을 먼저 적고, 의존성을 추가하지 않는 가장 작은 변경을 제안해 줘. 이번 요구와 무관한 리팩터링은 분리해 줘.
 
-■ Herdr 창 사이에 전달할 메시지
-기준 커밋과 수정 커밋, 수정한 경로, 재현 명령, 실패한 이유, 남은 가설을 알려 줘.
-다른 창에서 쓰는 포트와 테스트 DB는 피하고, 담당 밖의 파일은 수정하지 마.
-검토자는 수정 커밋을 확인한 뒤 검증하고, 병합은 담당자가 직접 진행한다.
+06   테스트를 먼저 의심하기
+동일 상품 ID를 공유하는 세 행에 판매 종료 모자 44를 추가해. M 41과 모자 44만 삭제하고 L과 XL의 행 ID가 그대로 남는지 검사해 줘.
+수정 전 실패 출력과 이유를 보여 줘. 이미 통과한다면 현재 동작과 테스트가 호출한 경로부터 확인해 줘.
+수정 후에는 상품 ID로 지우는 잘못된 구현을 이 테스트가 잡는지 격리된 사본에서만 확인해 줘.
 
-■ 원문
+07   Playwright CLI 0.1.26 화면 검토 예시
+승인된 테스트 환경과 가상 계정에서만 진행. 강의 화면은 임시 로컬 모형이며 일부 실패를 재현하는 로컬 모의 API를 사용했다.
+아래 URL은 실제 테스트 페이지로 바꾸고, e29은 해당 세션의 snapshot에서 다시 찾아야 한다.
+
+URL='http://127.0.0.1:4176/'
+playwright-cli -s=cart open "$URL"
+playwright-cli -s=cart resize 390 844
+playwright-cli -s=cart snapshot
+playwright-cli -s=cart screenshot --filename=before.png
+playwright-cli -s=cart click e29
+playwright-cli -s=cart dialog-accept
+playwright-cli -s=cart snapshot
+playwright-cli -s=cart screenshot --filename=after.png
+playwright-cli -s=cart console error
+playwright-cli -s=cart requests
+# requests 출력에서 POST 번호를 확인하고, snapshot에서 재시도 버튼 번호를 확인
+playwright-cli -s=cart response-body 2
+playwright-cli -s=cart click e30
+playwright-cli -s=cart requests
+playwright-cli -s=cart request-body 3
+playwright-cli -s=cart screenshot --filename=final.png
+playwright-cli -s=cart close
+
+리뷰 요청
+스크린샷에서 삭제 대상과 개수가 읽히는지, 클릭 후 L과 XL이 남는지 봐 줘.
+실제 테스트 서버에서는 요청에 실린 행 ID와 새로고침 뒤 남은 행도 확인해 줘.
+모의 API로 확인한 결과와 실제 서버에서 검증한 범위를 구분해 줘. 인증 정보와 사용자 데이터는 공유하지 마.
+
+08   새 세션에서 PR 검토하기
+작성자의 설명을 읽기 전에 기준 커밋과 변경 커밋의 차이, 호출부, 승인된 명세를 읽어 줘.
+정상적인 상품까지 삭제될 수 있는 가장 작은 반례를 찾아 줘. 변경 파일 밖의 공용 삭제 함수도 확인해 줘.
+발견 사항마다 위치, 재현 입력, 기대값, 실제 결과, 사용자 영향을 써 줘. 정적 추론과 실행 결과를 구분해 줘.
+스타일 의견은 생략해 줘. 확인하지 못한 조건을 명시하고 파일은 수정하지 마.
+
+09   Herdr 창을 나눌 때
+herdr로 작업 공간을 열고 창마다 작업 폴더와 역할을 확인한다.
+구현 창에서 저장소 루트를 기준으로 실행하는 예시
+git worktree add -b fix/cart ../cart-fix HEAD
+구현을 커밋한 뒤 기존 저장소 루트에서 검토 사본을 만드는 예시
+git worktree add --detach ../cart-review fix/cart
+git -C ../cart-review rev-parse HEAD
+검토 창은 ../cart-review에서 시작한다. 구현자가 전달한 SHA와 다르면 검토를 중단한다.
+테스트 DB와 포트, 브라우저 프로필도 분리한다. 병합 담당자는 한 명으로 정한다.
+
+참고 자료
+
 [1] SkillsBench v4 · 작업별 스킬 87개 과제
 https://arxiv.org/abs/2602.12670v4
 [2] Evaluating AGENTS.md · 저장소 지침의 비용과 성공률
