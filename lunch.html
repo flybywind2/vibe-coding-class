@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>점심 메뉴 추첨기</title>
+
+  <style>
+    /* =========================================================
+       1. 색상과 공통 값
+       - 자주 쓰는 색을 변수로 정해 두면 나중에 한 곳에서 바꾸기 쉽습니다.
+       ========================================================= */
+    :root {
+      --cream: #FFF8E7;
+      --paper: #FFFDF7;
+      --ink: #24332B;
+      --muted: #66746B;
+      --line: #DDE3D5;
+      --green: #1F5C43;
+      --green-dark: #154432;
+      --green-soft: #E7F0E8;
+      --error: #A13D2B;
+      --radius-card: 28px;
+      --radius-field: 16px;
+    }
+
+    /* =========================================================
+       2. 페이지 기본 모양
+       - 밝은 크림색 배경 위에 카드를 가운데에 놓습니다.
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 32px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR",
+        "Malgun Gothic", "맑은 고딕", sans-serif;
+      line-height: 1.6;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 6%, rgba(255, 224, 157, 0.55), transparent 34rem),
+        radial-gradient(circle at 94% 96%, rgba(183, 211, 184, 0.5), transparent 30rem),
+        var(--cream);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 화면이 작아도 내용이 잘리지 않도록 margin: auto로 가운데 정렬합니다. */
+    .page {
+      width: 100%;
+      max-width: 660px;
+      margin: auto;
+    }
+
+    /* =========================================================
+       3. 메인 카드와 제목 영역
+       ========================================================= */
+    .card {
+      padding: clamp(24px, 5.2vw, 44px);
+      background: rgba(255, 253, 247, 0.95);
+      border: 1px solid rgba(220, 210, 187, 0.9);
+      border-radius: var(--radius-card);
+      box-shadow:
+        0 24px 60px rgba(72, 80, 52, 0.10),
+        0 2px 6px rgba(72, 80, 52, 0.04);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 7vw, 3rem);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.045em;
+      color: var(--ink);
+    }
+
+    h1 .highlight {
+      color: var(--green);
+    }
+
+    .lead {
+      margin: 14px 0 0;
+      font-size: clamp(0.96rem, 2.7vw, 1.03rem);
+      line-height: 1.7;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    /* =========================================================
+       4. 메뉴 입력 영역
+       ========================================================= */
+    .field {
+      margin-top: 26px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+    }
+
+    label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .label-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 168px;
+      padding: 16px 18px;
+      resize: vertical;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-field);
+      background: #FFFEFB;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.02rem;
+      line-height: 1.8;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    textarea::placeholder {
+      color: #9AA49B;
+    }
+
+    textarea:hover {
+      border-color: #C7D3C6;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--green);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 4px rgba(31, 92, 67, 0.13);
+    }
+
+    .help {
+      margin: 9px 0 0;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    /* =========================================================
+       5. 버튼 영역
+       - '하나 뽑기'는 진녹색, '초기화'는 차분한 연녹색 버튼입니다.
+       ========================================================= */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      min-height: 54px;
+      padding: 0 24px;
+      appearance: none;
+      border: 0;
+      border-radius: var(--radius-field);
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease,
+        border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #B9D4C1;
+      outline-offset: 3px;
+    }
+
+    #pick {
+      background: var(--green);
+      color: #FFFFFF;
+      box-shadow: 0 10px 22px rgba(31, 92, 67, 0.24);
+    }
+
+    #pick:hover {
+      background: var(--green-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 13px 24px rgba(22, 69, 51, 0.26);
+    }
+
+    #pick:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 12px rgba(22, 69, 51, 0.22);
+    }
+
+    #reset {
+      padding: 0 26px;
+      border: 1px solid #D7DDCF;
+      background: #F1F0E5;
+      color: var(--green-dark);
+    }
+
+    #reset:hover {
+      border-color: #C3D1C1;
+      background: #E8EEE4;
+    }
+
+    #reset:active {
+      transform: translateY(1px);
+    }
+
+    /* =========================================================
+       6. 결과 영역
+       - 결과가 비어 있을 때는 CSS로 안내 문구를 보여 줍니다.
+       - 실제 결과 글자는 자바스크립트가 textContent로 넣습니다.
+       ========================================================= */
+    .result-card {
+      min-height: 112px;
+      margin-top: 18px;
+      padding: 18px 20px 20px;
+      border: 1px solid #D9E5D8;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #F3F8F1 0%, #FCFAF2 100%);
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: var(--green);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .result-head::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(31, 92, 67, 0.10);
+    }
+
+    #result {
+      margin: 0;
+      min-height: 2.5rem;
+      font-size: clamp(1.35rem, 5vw, 1.75rem);
+      font-weight: 800;
+      line-height: 1.4;
+      letter-spacing: -0.03em;
+      color: var(--green-dark);
+      overflow-wrap: anywhere;
+    }
+
+    /* 결과가 비어 있을 때만 보이는 안내 문구 */
+    #result:empty::before {
+      content: "아직 뽑지 않았어요.";
+      color: #7E8D83;
+      font-size: clamp(0.95rem, 3vw, 1.02rem);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    /* 메뉴가 2개 미만일 때 보여 주는 안내 문구 스타일 */
+    #result[data-state="error"] {
+      color: var(--error);
+      font-size: clamp(0.98rem, 3.5vw, 1.08rem);
+      font-weight: 700;
+      line-height: 1.6;
+      letter-spacing: -0.02em;
+    }
+
+    .footnote {
+      margin: 16px 0 0;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #78857C;
+      word-break: keep-all;
+    }
+
+    /* =========================================================
+       7. 작은 화면용 반응형 스타일
+       - 좁은 화면에서는 두 버튼을 위아래로 쌓습니다.
+       ========================================================= */
+    @media (max-width: 480px) {
+      .card {
+        border-radius: 24px;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .result-card {
+        padding: 16px 17px 18px;
+      }
+    }
+
+    /* 움직임을 줄여 달라고 설정한 사용자에게는 전환 효과를 끕니다. */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <section class="card" aria-labelledby="page-title">
+      <!-- ===== 소개 영역 ===== -->
+      <header>
+        <p class="eyebrow">점심 메뉴 추첨기</p>
+        <h1 id="page-title">오늘의 점심,<br><span class="highlight">여기서 골라요.</span></h1>
+        <p class="lead">
+          메뉴를 한 줄에 하나씩 적어 두고, 오늘의 한 끼를 가볍게 골라 보세요.
+        </p>
+      </header>
+
+      <!-- ===== 메뉴 입력 영역 ===== -->
+      <div class="field">
+        <div class="label-row">
+          <label for="menus">메뉴 목록</label>
+          <span class="label-note">한 줄에 하나씩</span>
+        </div>
+
+        <!-- textarea 안의 줄바꿈이 기본 메뉴 3개가 됩니다. -->
+        <textarea
+          id="menus"
+          rows="7"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="menus-help"
+          placeholder="예) 김밥&#10;비빔밥&#10;칼국수"
+        >김밥
+비빔밥
+칼국수</textarea>
+
+        <p class="help" id="menus-help">
+          앞뒤 공백과 빈 줄, 똑같은 메뉴는 추첨할 때 자동으로 정리돼요.
+        </p>
+      </div>
+
+      <!-- ===== 버튼 영역 ===== -->
+      <div class="actions">
+        <button id="pick" type="button">하나 뽑기</button>
+        <button id="reset" type="button">초기화</button>
+      </div>
+
+      <!-- ===== 결과 영역 ===== -->
+      <div class="result-card">
+        <p class="result-head">오늘의 추천</p>
+        <!-- aria-live 덕분에 화면 낭독기가 결과 변화를 읽어 줍니다. -->
+        <p id="result" class="result" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
+
+    <p class="footnote">입력한 메뉴는 저장되지 않으며, 이 화면에서만 사용됩니다.</p>
+  </main>
+
+  <script>
+    /* =========================================================
+       1. 자주 사용할 요소를 변수에 담아 둡니다.
+       - id가 같은 요소를 자바스크립트에서 찾아 연결합니다.
+       ========================================================= */
+    const menusInput = document.getElementById("menus");
+    const pickButton = document.getElementById("pick");
+    const resetButton = document.getElementById("reset");
+    const result = document.getElementById("result");
+
+    /* =========================================================
+       2. 입력창의 메뉴를 정리하는 함수
+       - 추첨할 때마다 입력창의 현재 내용을 새로 읽습니다.
+       - 순서: 줄 나누기 → 앞뒤 공백 제거 → 빈 줄 제거 → 중복 제거
+       ========================================================= */
+    function getUniqueMenus() {
+      // 줄바꿈 기호를 기준으로 한 줄씩 나눕니다.
+      // \r?\n을 쓰면 윈도우식 줄바꿈(\r\n)도 함께 처리됩니다.
+      const lines = menusInput.value.split(/\r?\n/);
+
+      // trim(): 문자열 앞뒤의 공백을 지웁니다.
+      // filter(): 공백만 있던 줄까지 포함해 빈 줄을 버립니다.
+      const cleaned = lines
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
+
+      // Set은 똑같은 문자열을 한 번만 남깁니다.
+      // 앞뒤 공백을 지운 뒤 완전히 같은 메뉴만 중복으로 처리됩니다.
+      // [...Set] 모양으로 다시 배열로 바꿔 돌려줍니다.
+      return [...new Set(cleaned)];
+    }
+
+    /* =========================================================
+       3. 결과 칸을 비우는 함수
+       - 입력이 바뀌거나 초기화할 때 사용합니다.
+       - textContent를 빈 문자열로 만들면 화면의 글자가 지워집니다.
+       ========================================================= */
+    function clearResult() {
+      result.textContent = "";
+      delete result.dataset.state;
+    }
+
+    /* =========================================================
+       4. '하나 뽑기' 버튼을 눌렀을 때 실행되는 함수
+       ========================================================= */
+    function pickMenu() {
+      // (1) 입력창에서 정리된 메뉴 목록을 가져옵니다.
+      const menus = getUniqueMenus();
+
+      // (2) 서로 다른 메뉴가 2개보다 적으면 뽑지 않고 안내합니다.
+      if (menus.length < 2) {
+        result.textContent = "서로 다른 메뉴를 2개 이상 입력하세요.";
+        result.dataset.state = "error";
+        return;
+      }
+
+      // (3) 0부터 (메뉴 개수 - 1)까지의 정수 하나를 무작위로 만듭니다.
+      //     Math.random()은 0 이상 1 미만의 숫자를 돌려줍니다.
+      const randomIndex = Math.floor(Math.random() * menus.length);
+
+      // (4) 뽑힌 메뉴를 결과 칸에 넣습니다.
+      //     사용자가 입력한 글은 textContent로만 넣어서 HTML로 해석되지 않게 합니다.
+      result.textContent = menus[randomIndex];
+
+      // (5) 이전 결과와 같은 메뉴가 나와도 막지 않고 그대로 보여 줍니다.
+      result.dataset.state = "picked";
+    }
+
+    /* =========================================================
+       5. 버튼과 입력창에 동작 연결하기
+       ========================================================= */
+
+    // '하나 뽑기'를 누르면 pickMenu 함수를 실행합니다.
+    pickButton.addEventListener("click", pickMenu);
+
+    // 입력창의 내용이 바뀌면 예전에 뽑아 둔 결과는 낡은 결과이므로 지웁니다.
+    menusInput.addEventListener("input", clearResult);
+
+    // '초기화'를 누르면 입력창과 결과를 모두 비웁니다.
+    resetButton.addEventListener("click", () => {
+      menusInput.value = "";
+      clearResult();
+
+      // 입력을 다시 바로 할 수 있도록 입력창에 커서를 둡니다.
+      menusInput.focus();
+    });
+  </script>
+</body>
+</html>

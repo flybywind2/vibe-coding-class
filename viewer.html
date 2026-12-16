@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102f2a">
+  <title>슬라이드 뷰어</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #102f2a;
+      --lime: #c9ff4a;
+      --lime-hover: #d9ff7a;
+      --lime-active: #b7f03a;
+      --ink: #0b241f;
+      --text: #f4f8f2;
+      --muted: #a9c3b8;
+      --line: rgba(201, 255, 74, 0.24);
+      --pad-x: clamp(12px, 2.6vw, 24px);
+      --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    html {
+      background-color: #102f2a;
+    }
+
+    body {
+      overflow: hidden;
+      background-color: #102f2a;
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .viewer {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      overflow: hidden;
+      background-color: #102f2a;
+    }
+
+    .viewer:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .viewer:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .viewer::backdrop {
+      background-color: #102f2a;
+    }
+
+    /* 상단 바: 슬라이드 영역과 분리된 그리드 행 */
+    .topbar {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding-top: max(10px, env(safe-area-inset-top, 0px));
+      padding-right: max(var(--pad-x), env(safe-area-inset-right, 0px));
+      padding-bottom: 8px;
+      padding-left: max(var(--pad-x), env(safe-area-inset-left, 0px));
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      margin-left: -10px;
+      padding: 0 10px;
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .home-link:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 2px;
+    }
+
+    .topbar-title {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn {
+      -webkit-appearance: none;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background-color: var(--lime);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      background-color: var(--lime-active);
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    #fullscreen {
+      justify-self: end;
+      min-height: 40px;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+
+    .btn-arrow {
+      font-size: 1.1em;
+      line-height: 1;
+    }
+
+    /* 슬라이드 무대: 컨트롤과 겹치지 않는 독립 영역 */
+    .stage {
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      padding: 4px max(var(--pad-x), env(safe-area-inset-right, 0px)) 6px max(var(--pad-x), env(safe-area-inset-left, 0px));
+      overflow: hidden;
+      touch-action: pan-y;
+      overscroll-behavior-x: none;
+    }
+
+    .slide-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      object-fit: contain;
+      object-position: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* 하단 컨트롤: 슬라이드 영역과 분리된 그리드 행 */
+    .controls {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      column-gap: clamp(8px, 2vw, 16px);
+      padding-top: 6px;
+      padding-right: max(var(--pad-x), env(safe-area-inset-right, 0px));
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      padding-left: max(var(--pad-x), env(safe-area-inset-left, 0px));
+    }
+
+    .nav-btn {
+      min-width: clamp(92px, 14vw, 128px);
+    }
+
+    #prev {
+      justify-self: start;
+    }
+
+    #next {
+      justify-self: end;
+    }
+
+    .counter {
+      justify-self: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 86px;
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .counter #current {
+      color: var(--lime);
+      font-size: 1.1em;
+    }
+
+    .counter-sep {
+      color: var(--muted);
+    }
+
+    @media (hover: hover) {
+      .btn:hover:not(:disabled) {
+        background-color: var(--lime-hover);
+      }
+
+      .home-link:hover {
+        color: var(--lime);
+        background-color: rgba(201, 255, 74, 0.08);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        gap: 8px;
+      }
+
+      .home-link {
+        margin-left: -8px;
+        padding: 0 8px;
+        font-size: 13px;
+      }
+
+      .topbar-title {
+        font-size: 12px;
+      }
+
+      #fullscreen {
+        padding: 0 12px;
+        min-height: 38px;
+        font-size: 12px;
+      }
+
+      .nav-btn {
+        min-width: 92px;
+        min-height: 46px;
+        padding: 0 16px;
+        gap: 6px;
+        font-size: 14px;
+      }
+
+      .counter {
+        min-width: 76px;
+        min-height: 36px;
+        padding: 0 12px;
+        gap: 4px;
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      .topbar {
+        padding-top: max(6px, env(safe-area-inset-top, 0px));
+        padding-bottom: 4px;
+      }
+
+      .home-link,
+      #fullscreen {
+        min-height: 40px;
+      }
+
+      .stage {
+        padding-top: 2px;
+        padding-bottom: 2px;
+      }
+
+      .controls {
+        padding-top: 2px;
+        padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .nav-btn {
+        min-height: 44px;
+      }
+
+      .counter {
+        min-height: 34px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn,
+      .home-link {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewer" id="viewer">
+    <header class="topbar">
+      <h1 class="sr-only">슬라이드 뷰어</h1>
+      <a class="home-link" href="index.html"><span aria-hidden="true">←</span> 목차</a>
+      <p class="topbar-title" id="slideTitle" aria-hidden="true">슬라이드 1</p>
+      <button type="button" class="btn" id="fullscreen">전체 화면</button>
+    </header>
+
+    <main class="stage" id="stage" aria-label="슬라이드">
+      <img class="slide-image" id="slideImage" src="slides/01.png" alt="슬라이드 1" draggable="false" decoding="async">
+    </main>
+
+    <footer class="controls" aria-label="슬라이드 조작">
+      <button type="button" class="btn nav-btn" id="prev" aria-label="이전 슬라이드"><span class="btn-arrow" aria-hidden="true">←</span><span>이전</span></button>
+      <div class="counter" id="counter" aria-live="polite" aria-atomic="true"><span class="sr-only">슬라이드 </span><span id="current">1</span><span class="counter-sep" aria-hidden="true">/</span><span class="sr-only"> 전체 </span><span id="total">20</span></div>
+      <button type="button" class="btn nav-btn" id="next" aria-label="다음 슬라이드"><span>다음</span><span class="btn-arrow" aria-hidden="true">→</span></button>
+    </footer>
+  </div>
+
+  <script src="titles.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const TOTAL = 20;
+      const stage = document.getElementById('stage');
+      const slideImage = document.getElementById('slideImage');
+      const prevBtn = document.getElementById('prev');
+      const nextBtn = document.getElementById('next');
+      const currentEl = document.getElementById('current');
+      const totalEl = document.getElementById('total');
+      const titleEl = document.getElementById('slideTitle');
+      const fullscreenBtn = document.getElementById('fullscreen');
+      const viewer = document.getElementById('viewer');
+
+      const preloaded = new Map();
+      let current = 1;
+      let touchStart = null;
+
+      function slideSrc(n) {
+        return 'slides/' + String(n).padStart(2, '0') + '.png';
+      }
+
+      function titleFor(n) {
+        const titles = window.titles;
+        if (titles && typeof titles === 'object') {
+          const title = titles[n - 1];
+          if (typeof title === 'string' && title.trim()) return title.trim();
+        }
+        return '슬라이드 ' + n;
+      }
+
+      function clamp(n) {
+        return Math.min(TOTAL, Math.max(1, n));
+      }
+
+      function readHash() {
+        const match = /^#(1[0-9]|20|[1-9])$/.exec(window.location.hash);
+        return match ? Number(match[1]) : null;
+      }
+
+      function writeHash(n, replace) {
+        const hash = '#' + n;
+        if (window.location.hash === hash) return;
+        if (replace) {
+          try {
+            window.history.replaceState(null, '', hash);
+          } catch (err) {
+            window.location.replace(hash);
+          }
+        } else {
+          window.location.hash = String(n);
+        }
+      }
+
+      function preload(n) {
+        if (n < 1 || n > TOTAL || preloaded.has(n)) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = slideSrc(n);
+        preloaded.set(n, img);
+      }
+
+      function show(n) {
+        if (!Number.isFinite(n)) return;
+        n = clamp(Math.trunc(n));
+
+        const title = titleFor(n);
+        const src = slideSrc(n);
+
+        current = n;
+        if (slideImage.getAttribute('src') !== src) slideImage.src = src;
+        slideImage.alt = title;
+
+        currentEl.textContent = String(n);
+        totalEl.textContent = String(TOTAL);
+        titleEl.textContent = title;
+
+        prevBtn.disabled = n === 1;
+        nextBtn.disabled = n === TOTAL;
+
+        document.title = title + ' · 슬라이드 뷰어';
+
+        preload(n + 1);
+        preload(n - 1);
+      }
+
+      function goTo(n) {
+        if (!Number.isFinite(n)) return;
+        const target = clamp(Math.trunc(n));
+        if (target === current) {
+          writeHash(target, true);
+          return;
+        }
+        show(target);
+        writeHash(target, false);
+      }
+
+      function syncFromHash() {
+        const n = readHash();
+        if (n === null) {
+          show(1);
+          writeHash(1, true);
+          return;
+        }
+        show(n);
+      }
+
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+
+      window.addEventListener('hashchange', syncFromHash);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+
+        const target = e.target;
+        if (target instanceof Element && (target.closest('input, textarea, select') || target.isContentEditable)) return;
+
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space') {
+          e.preventDefault();
+          goTo(current + 1);
+        }
+      });
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) {
+          touchStart = null;
+          return;
+        }
+        const t = e.touches[0];
+        touchStart = { x: t.clientX, y: t.clientY };
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        if (!touchStart) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStart.x;
+        const dy = t.clientY - touchStart.y;
+        touchStart = null;
+
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        const threshold = Math.max(40, Math.min(80, window.innerWidth * 0.06));
+
+        if (absX >= threshold && absX > absY * 1.2) {
+          goTo(current + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchcancel', () => {
+        touchStart = null;
+      }, { passive: true });
+
+      const requestFs = viewer.requestFullscreen || viewer.webkitRequestFullscreen;
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+      function updateFullscreenButton() {
+        fullscreenBtn.textContent = isFullscreen() ? '전체 화면 종료' : '전체 화면';
+      }
+
+      if (
+        typeof requestFs !== 'function' ||
+        document.fullscreenEnabled === false ||
+        document.webkitFullscreenEnabled === false
+      ) {
+        fullscreenBtn.disabled = true;
+        fullscreenBtn.title = '이 브라우저에서는 전체 화면을 지원하지 않습니다.';
+      } else {
+        fullscreenBtn.addEventListener('click', () => {
+          try {
+            const result = isFullscreen() && typeof exitFs === 'function'
+              ? exitFs.call(document)
+              : requestFs.call(viewer);
+            if (result && typeof result.catch === 'function') result.catch(() => {});
+          } catch (err) {
+            // 전체 화면이 브라우저 정책으로 차단되어도 뷰어는 계속 사용할 수 있습니다.
+          }
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+        updateFullscreenButton();
+      }
+
+      totalEl.textContent = String(TOTAL);
+      syncFromHash();
+    })();
+  </script>
+</body>
+</html>
